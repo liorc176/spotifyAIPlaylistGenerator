@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const session = require('express-session');
 const { SESSION_SECRET } = require('./config/env');
@@ -31,10 +32,31 @@ app.use(session({
 // Test database connection on startup
 testDbConnection();
 
-// Mount Routes
+// Mount API & Auth Routes
 app.use('/', authRoutes);
 app.use('/', playlistRoutes);
 app.use('/api/user', userRoutes);
+
+// Serve static client files (CSS, client JS, images)
+const clientPath = path.join(__dirname, '../client');
+app.use(express.static(clientPath));
+
+// Frontend page routes for local development & fallback
+app.get('/generatePlaylist', (req, res) => {
+    res.sendFile(path.join(clientPath, 'generatePlaylist.html'));
+});
+
+app.get('/playMusic', (req, res) => {
+    res.sendFile(path.join(clientPath, 'playMusic.html'));
+});
+
+app.get('/profile', (req, res) => {
+    res.sendFile(path.join(clientPath, 'profilePage.html'));
+});
+
+app.get('/', (req, res) => {
+    res.sendFile(path.join(clientPath, 'index.html'));
+});
 
 // Centralized error handler
 app.use(errorHandler);

@@ -37,9 +37,11 @@ async function savePlaylist(req, res, next) {
     }
 
     const { songs, mood, playlistName, genre, artist, songCount } = req.body;
+    const providerName = req.session.provider || 'spotify';
 
     try {
-        const result = await playlistService.savePlaylistToSpotify({
+        const result = await playlistService.savePlaylistToProvider({
+            providerName,
             userId: req.session.userId,
             accessToken: req.session.access_token,
             songs,
@@ -53,7 +55,8 @@ async function savePlaylist(req, res, next) {
         res.json({
             success: true,
             playlistUrl: result.playlistUrl,
-            playlistId: result.playlistId
+            playlistId: result.playlistId,
+            provider: result.provider
         });
     } catch (error) {
         next(error);

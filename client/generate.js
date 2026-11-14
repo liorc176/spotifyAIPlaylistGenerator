@@ -1,5 +1,41 @@
 let countdownInterval; // save timer
-let songsArr=[]
+let songsArr = [];
+let currentProvider = 'spotify';
+
+function applyPlatformUI(provider = 'spotify') {
+    const isYouTube = provider === 'youtube';
+    if (isYouTube) {
+        document.body.classList.add('theme-youtube');
+    } else {
+        document.body.classList.remove('theme-youtube');
+    }
+
+    const platformBtn = document.getElementById('openPlatformBtn');
+    if (platformBtn) {
+        if (isYouTube) {
+            platformBtn.style.backgroundColor = '#FF0000';
+            platformBtn.style.color = '#FFFFFF';
+            platformBtn.innerHTML = `
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align: middle; margin-right: 4px;">
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                </svg>
+                Open YouTube
+            `;
+            platformBtn.onclick = () => window.open('https://www.youtube.com', '_blank');
+        } else {
+            platformBtn.style.backgroundColor = '#1DB954';
+            platformBtn.style.color = 'black';
+            platformBtn.innerHTML = `
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align: middle; margin-right: 4px;">
+                    <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.6.18-1.2.72-1.38 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+                </svg>
+                Open Spotify
+            `;
+            platformBtn.onclick = () => window.open('https://open.spotify.com', '_blank');
+        }
+    }
+}
+
 function updateDualSlider() {
     const rangeStart = document.getElementById('rangeStart');
     const rangeEnd = document.getElementById('rangeEnd');
@@ -49,18 +85,20 @@ function closeModal() {
     document.getElementById('filterModal').style.display = 'none';
     const hasFilters = (document.getElementById('genreInput').value) || 
                        (document.getElementById('artistInput').value) || 
-                       (document.getElementById('songCountInput').value!=20);
+                       (document.getElementById('songCountInput').value != 20);
     
     const filterBtn = document.getElementById('filterBtn');
+    const activeColor = currentProvider === 'youtube' ? '#FF0000' : '#1DB954';
     if(hasFilters) {
         filterBtn.innerText = "Filter Active ✅";
-        filterBtn.style.border = "1px solid #1DB954";
+        filterBtn.style.border = `1px solid ${activeColor}`;
     } else {
         filterBtn.innerText = "➕ Add Filter";
         filterBtn.style.border = "none";
     }
 }
-function showAlert(message,onConfirm= null) {
+
+function showAlert(message, onConfirm = null) {
     document.getElementById('customAlertText').innerText = message;
     document.getElementById('customAlertModal').style.display = 'flex';
     const btn = document.getElementById('customAlertBtn');
@@ -72,6 +110,7 @@ function showAlert(message,onConfirm= null) {
         }
     };
 }
+
 function closeCustomAlert() {
     document.getElementById('customAlertModal').style.display = 'none';
 }
@@ -81,7 +120,7 @@ window.onclick = function(event) {
     if (event.target == modal) {
         closeModal();
     }
-}
+};
 
 async function ensureAuthenticated() {
     try {
@@ -90,9 +129,14 @@ async function ensureAuthenticated() {
         
         if (!data.authenticated) {
             showAlert('Your session has expired. Please log in again.', () => {
-                window.location.href = '/login';});   
-                return false;
+                window.location.href = '/';
+            });   
+            return false;
         }
+
+        currentProvider = data.provider || 'spotify';
+        applyPlatformUI(currentProvider);
+
         const profileNameEl = document.getElementById('profileName');
         if (profileNameEl) profileNameEl.innerText = data.user;
         return true; 
@@ -101,6 +145,7 @@ async function ensureAuthenticated() {
         return false;
     }
 }
+
 async function generatePlaylist() {
     const isAuthenticated = await ensureAuthenticated();
     if (!isAuthenticated) return; 
@@ -116,10 +161,12 @@ async function generatePlaylist() {
     const songCount = document.getElementById('songCountInput').value;
     const startYear = document.getElementById('rangeStart').value;
     const endYear = document.getElementById('rangeEnd').value;
+
     if (!mood){ 
-        showAlert('please enter mood');
-        return
+        showAlert('Please enter mood');
+        return;
     }
+
     loader.style.display = 'block';
     resultsDiv.innerHTML = '';
     timerDisplay.innerText = '';
@@ -142,17 +189,17 @@ async function generatePlaylist() {
         const data = await response.json();
         loader.style.display = 'none';
 
-        if (response.status === 429) {//check if had too many request
+        if (response.status === 429) {
             const waitTime = data.errorType === 'SERVER_LIMIT' ? 600 : 60;
-            
             timerDisplay.innerText = data.error; 
             startTimer(waitTime);
             return;
         }
 
-        if (!response.ok|| data.error) {//check if any other problem
+        if (!response.ok || data.error) {
             throw new Error(data.error || 'Server error');
         }
+
         songsArr = data.songs;
         renderSongs(data.songs);
         generateBtn.disabled = false; 
@@ -160,7 +207,7 @@ async function generatePlaylist() {
     } catch (error) {
         console.error('Error:', error);
         loader.style.display = 'none';
-        generateBtn.disabled = false;
+        generateBtn.disabled = false; 
         showAlert(error.message);
     }
 }
@@ -181,19 +228,23 @@ function renderSongs(songs) {
 
     const nameLabel = document.createElement('label');
     nameLabel.innerText = "Playlist Name:";
-    nameLabel.className = 'playlist-name-label'; // שימוש ב-class
+    nameLabel.className = 'playlist-name-label';
     resultsDiv.appendChild(nameLabel);
 
     const nameInput = document.createElement('input');
     nameInput.type = "text";
     nameInput.id = "playlistNameInput";
     nameInput.value = `AI Mood: ${mood}`;
-    nameInput.className = 'playlist-name-input'; // שימוש ב-class
+    nameInput.className = 'playlist-name-input';
     resultsDiv.appendChild(nameInput);
 
     const saveBtn = document.createElement('button');
-    saveBtn.innerText = 'SAVE TO SPOTIFY 💾';
-    saveBtn.className = 'save-spotify-btn'; // שימוש ב-class שמטפל גם ב-hover
+    const platformUpper = currentProvider === 'youtube' ? 'YOUTUBE' : 'SPOTIFY';
+    saveBtn.innerText = `SAVE TO ${platformUpper} 💾`;
+    saveBtn.className = 'save-spotify-btn';
+    if (currentProvider === 'youtube') {
+        saveBtn.style.backgroundColor = '#FF0000';
+    }
     saveBtn.onclick = saveToSpotify; 
     
     resultsDiv.appendChild(saveBtn);
@@ -211,53 +262,56 @@ async function saveToSpotify() {
     const genre = document.getElementById('genreInput').value;
     const artist = document.getElementById('artistInput').value;
     const songCount = document.getElementById('songCountInput').value;
+    const platformUpper = currentProvider === 'youtube' ? 'YOUTUBE' : 'SPOTIFY';
     
-    if (!songsArr){  
-        showAlert('cannot find those songs');
-        return
+    if (!songsArr || songsArr.length === 0){  
+        showAlert('Cannot find those songs');
+        return;
     }
+
     saveBtn.disabled = true;
-    saveBtn.innerText = 'saving... ⏳';
+    saveBtn.innerText = 'Saving... ⏳';
 
     try {
         const response = await fetch('/save-playlist', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ songs: songsArr, mood: mood, playlistName: playlistName,
-                genre: genre, artist: artist,songCount: songCount})
+            body: JSON.stringify({ 
+                songs: songsArr, 
+                mood: mood, 
+                playlistName: playlistName,
+                genre: genre, 
+                artist: artist,
+                songCount: songCount
+            })
         });
 
         const data = await response.json();
 
         if (data.success) {
-            saveBtn.innerText = 'saved successfully! ✅';
-            
-            const resultsDiv = document.getElementById('results');
-            
-            window.location.href = `/playMusic?id=${data.playlistId}&url=${encodeURIComponent(data.playlistUrl)}`;
-            
+            saveBtn.innerText = 'Saved successfully! ✅';
+            const provider = data.provider || currentProvider;
+            window.location.href = `/playMusic?id=${data.playlistId}&url=${encodeURIComponent(data.playlistUrl)}&provider=${encodeURIComponent(provider)}`;
         } else {
-            showAlert('error: ' + (data.error || 'could not save your playlist'));
-            saveBtn.innerText = 'try again ❌';
+            showAlert('Error: ' + (data.error || 'Could not save your playlist'));
+            saveBtn.innerText = `Save to ${platformUpper} 💾`;
             saveBtn.disabled = false;
         }
 
     } catch (error) {
         console.error('Save Error:', error);
-        showAlert('connection error');
-        saveBtn.innerText = 'save in Spotify 💾';
+        showAlert('Connection error');
+        saveBtn.innerText = `Save to ${platformUpper} 💾`;
         saveBtn.disabled = false;
     }
 }
-
 
 function startTimer(duration) {
     const generateBtn = document.getElementById('generateBtn');
     const timerDisplay = document.getElementById('timerDisplay');
     
     let timer = duration;
-    
-    if (countdownInterval) clearInterval(countdownInterval);//reset interval
+    if (countdownInterval) clearInterval(countdownInterval);
 
     countdownInterval = setInterval(function () {
         const minutes = parseInt(timer / 60, 10);

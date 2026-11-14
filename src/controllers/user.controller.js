@@ -24,9 +24,11 @@ async function getPlaylists(req, res, next) {
 async function renamePlaylist(req, res, next) {
     const dbId = req.params.id;
     const { spotifyPlaylistId, newName } = req.body;
+    const providerName = req.session.provider || 'spotify';
 
     try {
         const result = await userService.renamePlaylist({
+            providerName,
             dbId,
             userId: req.session.userId,
             spotifyPlaylistId,
@@ -42,9 +44,11 @@ async function renamePlaylist(req, res, next) {
 async function deletePlaylist(req, res, next) {
     const dbId = req.params.id;
     const { spotifyPlaylistId, deleteType } = req.body;
+    const providerName = req.session.provider || 'spotify';
 
     try {
         const result = await userService.deletePlaylist({
+            providerName,
             dbId,
             userId: req.session.userId,
             spotifyPlaylistId,

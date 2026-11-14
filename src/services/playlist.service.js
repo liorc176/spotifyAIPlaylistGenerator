@@ -1,43 +1,45 @@
 const geminiClient = require('../integrations/gemini.client');
-const spotifyClient = require('../integrations/spotify.client');
+const { getMusicProvider } = require('../integrations/musicProvider.factory');
 const playlistRepository = require('../repositories/playlist.repository');
 
 async function generatePlaylistContent(params) {
     return await geminiClient.generatePlaylistContent(params);
 }
 
-async function savePlaylistToSpotify({ userId, accessToken, songs, mood, playlistName, genre, artist, songCount }) {
+async function savePlaylistToProvider({ providerName = 'spotify', userId, accessToken, songs, mood, playlistName, genre, artist, songCount }) {
     if (!songs || !Array.isArray(songs) || songs.length === 0) {
         const err = new Error('Invalid songs data');
         err.statusCode = 400;
         throw err;
     }
 
-    // 1. Search tracks concurrently
-    const trackURIs = await spotifyClient.searchTracksConcurrently(songs, accessToken);
+    // 1. Resolve the active music provider via Factory
+    const provider = getMusicProvider(providerName);
 
-    if (trackURIs.length === 0) {
-        const err = new Error('No songs were found on Spotify');
+    // 2. Search tracks concurrently using provider's API
+    const trackIds = await provider.searchTracksConcurrently(songs, accessToken);
+
+    if (trackIds.length === 0) {
+        const err = new Error(`No songs were found on ${provider.name}`);
         err.statusCode = 404;
         throw err;
     }
 
-    // 2. Create playlist on Spotify
+    // 3. Create playlist on provider
     const finalName = playlistName || `AI Mood: ${mood}`;
-    const newPlaylist = await spotifyClient.createPlaylist(
-        userId,
+    const newPlaylist = await provider.createPlaylist(
         finalName,
         "Created by AI playlist generator 🤖",
         accessToken
     );
 
     const playlistId = newPlaylist.id;
-    const playlistUrl = newPlaylist.external_urls.spotify;
+    const playlistUrl = newPlaylist.url;
 
-    // 3. Add tracks to playlist
-    await spotifyClient.addTracksToPlaylist(playlistId, trackURIs, accessToken);
+    // 4. Add tracks to playlist
+    await provider.addTracksToPlaylist(playlistId, trackIds, accessToken);
 
-    // 4. Save to our database
+    // 5. Save to database
     try {
         await playlistRepository.savePlaylistRecord({
             userId,
@@ -49,18 +51,20 @@ async function savePlaylistToSpotify({ userId, accessToken, songs, mood, playlis
             artist,
             songCount: songCount || songs.length
         });
-        console.log(`Playlist stats saved to DB for user ID: ${userId}`);
+        console.log(`Playlist stats saved to DB for user ID: ${userId} (Provider: ${provider.name})`);
     } catch (dbErr) {
         console.error('Error saving playlist record to DB:', dbErr.message);
     }
 
     return {
         playlistId,
-        playlistUrl
+        playlistUrl,
+        provider: provider.name
     };
 }
 
 module.exports = {
     generatePlaylistContent,
-    savePlaylistToSpotify
+    savePlaylistToProvider,
+    savePlaylistToSpotify: savePlaylistToProvider // Backwards compatibility alias
 };
