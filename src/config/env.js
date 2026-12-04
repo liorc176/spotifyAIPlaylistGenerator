@@ -6,8 +6,14 @@ module.exports = {
     SPOTIFY: {
         CLIENT_ID: process.env.SPOTIFY_CLIENT_ID,
         CLIENT_SECRET: process.env.SPOTIFY_CLIENT_SECRET,
-        REDIRECT_URI: process.env.SPOTIFY_REDIRECT_URI,
+        REDIRECT_URI: process.env.SPOTIFY_REDIRECT_URI || 'http://localhost:3000/callback',
         SCOPE: 'playlist-modify-public playlist-modify-private user-read-private user-read-email'
+    },
+    YOUTUBE: {
+        CLIENT_ID: process.env.YOUTUBE_CLIENT_ID,
+        CLIENT_SECRET: process.env.YOUTUBE_CLIENT_SECRET,
+        REDIRECT_URI: process.env.YOUTUBE_REDIRECT_URI || 'http://localhost:3000/auth/youtube/callback',
+        SCOPE: 'https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/userinfo.profile'
     },
     GEMINI: {
         API_KEY: process.env.GEMINI_API_KEY,

@@ -1,12 +1,12 @@
 {
   "rewrites": [
+    { "source": "/auth/(.*)", "destination": "/api/server.js" },
     { "source": "/login", "destination": "/api/server.js" },
     { "source": "/callback", "destination": "/api/server.js" },
     { "source": "/check-auth", "destination": "/api/server.js" },
     { "source": "/generate", "destination": "/api/server.js" },
     { "source": "/save-playlist", "destination": "/api/server.js" },
     { "source": "/api/(.*)", "destination": "/api/server.js" },
-    
     
     { "source": "/generatePlaylist", "destination": "/client/generatePlaylist.html" },
     { "source": "/playMusic", "destination": "/client/playMusic.html" },

@@ -35,7 +35,11 @@ async function exchangeCodeForTokens(code) {
         }
     });
 
-    return response.data;
+    return {
+        access_token: response.data.access_token,
+        refresh_token: response.data.refresh_token,
+        expires_in: response.data.expires_in
+    };
 }
 
 async function refreshAccessToken(refreshToken) {
@@ -51,14 +55,21 @@ async function refreshAccessToken(refreshToken) {
         }
     });
 
-    return response.data;
+    return {
+        access_token: response.data.access_token,
+        refresh_token: response.data.refresh_token,
+        expires_in: response.data.expires_in
+    };
 }
 
 async function getCurrentUserProfile(accessToken) {
     const response = await axios.get(`${API_BASE_URL}/me`, {
         headers: { 'Authorization': `Bearer ${accessToken}` }
     });
-    return response.data;
+    return {
+        id: response.data.id,
+        display_name: response.data.display_name || response.data.id
+    };
 }
 
 async function searchTrackUri(track, artist, accessToken) {
@@ -92,9 +103,9 @@ async function searchTracksConcurrently(songs, accessToken) {
     return results.filter(uri => Boolean(uri));
 }
 
-async function createPlaylist(userId, name, description, accessToken) {
+async function createPlaylist(name, description, accessToken) {
     const response = await axios.post(
-        `${API_BASE_URL}/users/${userId}/playlists`,
+        `${API_BASE_URL}/me/playlists`,
         {
             name: name,
             description: description || "Created by AI playlist generator 🤖",
@@ -104,7 +115,10 @@ async function createPlaylist(userId, name, description, accessToken) {
             headers: { 'Authorization': `Bearer ${accessToken}` }
         }
     );
-    return response.data;
+    return {
+        id: response.data.id,
+        url: response.data.external_urls?.spotify || `https://open.spotify.com/playlist/${response.data.id}`
+    };
 }
 
 async function addTracksToPlaylist(playlistId, uris, accessToken) {
@@ -129,7 +143,7 @@ async function renamePlaylist(spotifyPlaylistId, newName, accessToken) {
     return response.data;
 }
 
-async function unfollowPlaylist(spotifyPlaylistId, accessToken) {
+async function deletePlaylist(spotifyPlaylistId, accessToken) {
     const response = await axios.delete(
         `${API_BASE_URL}/playlists/${spotifyPlaylistId}/followers`,
         {
@@ -139,7 +153,16 @@ async function unfollowPlaylist(spotifyPlaylistId, accessToken) {
     return response.data;
 }
 
+function getEmbedUrl(playlistId) {
+    return `https://open.spotify.com/embed/playlist/${playlistId}?utm_source=generator`;
+}
+
+function getWebUrl(playlistId) {
+    return `https://open.spotify.com/playlist/${playlistId}`;
+}
+
 module.exports = {
+    name: 'spotify',
     getAuthorizeUrl,
     exchangeCodeForTokens,
     refreshAccessToken,
@@ -149,5 +172,8 @@ module.exports = {
     createPlaylist,
     addTracksToPlaylist,
     renamePlaylist,
-    unfollowPlaylist
+    deletePlaylist,
+    unfollowPlaylist: deletePlaylist,
+    getEmbedUrl,
+    getWebUrl
 };

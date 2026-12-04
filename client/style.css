@@ -658,3 +658,53 @@ button:disabled {
 .danger-btn:hover {
     background-color: #d50000;
 }
+
+
+/* =========================================
+   YOUTUBE RED THEME STYLES
+   ========================================= */
+body.theme-youtube .generate-btn,
+body.theme-youtube .save-spotify-btn,
+body.theme-youtube .close-btn,
+body.theme-youtube .slider-fill {
+    background-color: #FF0000 !important;
+}
+
+body.theme-youtube .generate-btn:hover,
+body.theme-youtube .save-spotify-btn:hover,
+body.theme-youtube .close-btn:hover {
+    background-color: #CC0000 !important;
+}
+
+body.theme-youtube .value-label,
+body.theme-youtube .loader-text,
+body.theme-youtube .stat-value,
+body.theme-youtube .full-player-btn,
+body.theme-youtube .success-link {
+    color: #FF0000 !important;
+}
+
+body.theme-youtube .full-player-btn {
+    border-color: #FF0000 !important;
+}
+
+body.theme-youtube .full-player-btn:hover {
+    background-color: #FF0000 !important;
+    color: white !important;
+}
+
+body.theme-youtube .spinner {
+    border-top-color: #FF0000 !important;
+}
+
+body.theme-youtube .range-input::-webkit-slider-thumb {
+    border-color: #FF0000 !important;
+}
+
+body.theme-youtube .range-input::-moz-range-thumb {
+    border-color: #FF0000 !important;
+}
+
+body.theme-youtube #filterBtn.active-filter {
+    border-color: #FF0000 !important;
+}
